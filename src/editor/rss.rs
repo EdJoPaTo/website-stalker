@@ -5,6 +5,7 @@ use rss::{ChannelBuilder, ItemBuilder};
 use schemars::JsonSchema;
 use scraper::Selector;
 use serde::Deserialize;
+use time::format_description::well_known::{Rfc2822, Rfc3339};
 use url::Url;
 
 use super::Editor;
@@ -110,12 +111,13 @@ impl Rss {
                 builder.link(url.join(link)?.to_string());
             }
 
-            if let Some(bla) = item
+            if let Some(datetime) = item
                 .select(selector!("*[datetime]"))
                 .find_map(|element| element.value().attr("datetime"))
-                .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
+                .and_then(|value| time::OffsetDateTime::parse(value, &Rfc3339).ok())
+                .and_then(|datetime| datetime.format(&Rfc2822).ok())
             {
-                builder.pub_date(bla.to_rfc2822());
+                builder.pub_date(datetime);
             }
 
             let content = super::Content {
